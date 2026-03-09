@@ -287,7 +287,7 @@ function updateStudioMeta(mutator, options = {}) {
   state.studioMeta = next;
   render();
   persistStudioMeta().catch((error) => {
-    setBanner("error", `保存配置台元数据失败: ${error.message}`);
+    setBanner("error", pick(`保存配置台元数据失败: ${error.message}`, `Failed to save studio metadata: ${error.message}`));
   });
   if (options.successText) {
     setBanner("success", options.successText);
@@ -797,7 +797,10 @@ function renderOverview() {
   wrapper.appendChild(studioCard);
 
   if (!state.validation?.valid) {
-    const invalid = card("当前配置存在校验问题", "下方是 OpenClaw 返回的问题列表。");
+    const invalid = card(
+      pick("当前配置存在校验问题", "Validation Issues"),
+      pick("下方是 OpenClaw 返回的问题列表。", "Issues reported by OpenClaw are listed below."),
+    );
     const list = document.createElement("ul");
     list.className = "issue-list";
     for (const issue of state.validation.issues || []) {
@@ -811,21 +814,30 @@ function renderOverview() {
 
   if ((state.legacyBindings || []).length > 0) {
     const legacy = card(
-      "发现旧版 bindings",
-      "这些条目不符合 OpenClaw 2026.3.1 新 schema，普通保存会被拦截。可以在 Bindings 页面改成新格式，或临时使用强制保存。",
+      pick("发现旧版 bindings", "Legacy Bindings Detected"),
+      pick(
+        "这些条目不符合 OpenClaw 2026.3.1 新 schema，普通保存会被拦截。可以在 Bindings 页面改成新格式，或临时使用强制保存。",
+        "These entries do not match the OpenClaw 2026.3.1 schema. Normal save is blocked until they are migrated or force-saved.",
+      ),
     );
     const list = document.createElement("ul");
     list.className = "issue-list";
     for (const entry of state.legacyBindings) {
       const item = document.createElement("li");
-      item.textContent = `bindings[${entry.index}] 包含旧字段: ${Object.keys(entry.binding || {}).join(", ")}`;
+      item.textContent = pick(
+        `bindings[${entry.index}] 包含旧字段: ${Object.keys(entry.binding || {}).join(", ")}`,
+        `bindings[${entry.index}] contains legacy keys: ${Object.keys(entry.binding || {}).join(", ")}`,
+      );
       list.appendChild(item);
     }
     legacy.appendChild(list);
     wrapper.appendChild(legacy);
   }
 
-  const backups = card("最近备份", "每次正常保存前，配置台都会先备份当前文件。");
+  const backups = card(
+    pick("最近备份", "Recent Backups"),
+    pick("每次正常保存前，配置台都会先备份当前文件。", "The studio creates a backup before each normal save."),
+  );
   const backupList = document.createElement("ul");
   backupList.className = "issue-list";
   for (const backup of state.backups || []) {
@@ -836,7 +848,7 @@ function renderOverview() {
   if ((state.backups || []).length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty-text";
-    empty.textContent = "暂无由配置台创建的备份。";
+    empty.textContent = pick("暂无由配置台创建的备份。", "No backups created by the studio yet.");
     backups.appendChild(empty);
   } else {
     backups.appendChild(backupList);
@@ -850,11 +862,17 @@ function renderGateway() {
   wrapper.appendChild(
     sectionTitle(
       "Gateway / Control UI",
-      "官方文档说明 Gateway 会监视配置文件并自动应用更改。这里重点配置端口、鉴权、Control UI 和 reload 模式。",
+      pick(
+        "官方文档说明 Gateway 会监视配置文件并自动应用更改。这里重点配置端口、鉴权、Control UI 和 reload 模式。",
+        "The official docs say Gateway watches the config file and applies changes automatically. This section focuses on port, auth, Control UI, and reload mode.",
+      ),
     ),
   );
 
-  const basic = card("基础", `bind: ${enumSummary("gatewayBind")}。auth.mode: ${enumSummary("gatewayAuthMode")}。`);
+  const basic = card(
+    pick("基础", "Basics"),
+    pick(`bind: ${enumSummary("gatewayBind")}。auth.mode: ${enumSummary("gatewayAuthMode")}。`, `bind: ${enumSummary("gatewayBind")}. auth.mode: ${enumSummary("gatewayAuthMode")}.`),
+  );
   addField(basic, "gateway.port", numberInput("gateway.port", { min: 1 }));
   addField(basic, "gateway.mode", selectInput("gateway.mode", "gatewayMode"));
   addField(basic, "gateway.bind", selectInput("gateway.bind", "gatewayBind"));
@@ -862,7 +880,10 @@ function renderGateway() {
   addField(basic, "gateway.channelHealthCheckMinutes", numberInput("gateway.channelHealthCheckMinutes", { min: 0 }));
   wrapper.appendChild(basic);
 
-  const auth = card("鉴权", "token 模式最常见；trusted-proxy 适合反向代理统一鉴权。");
+  const auth = card(
+    pick("鉴权", "Auth"),
+    pick("token 模式最常见；trusted-proxy 适合反向代理统一鉴权。", "Token is the most common mode. trusted-proxy fits reverse proxies that centralize authentication."),
+  );
   addField(auth, "gateway.auth.mode", selectInput("gateway.auth.mode", "gatewayAuthMode"));
   addField(auth, "gateway.auth.token", passwordInput("gateway.auth.token"));
   addField(auth, "gateway.auth.password", passwordInput("gateway.auth.password"));
@@ -872,7 +893,10 @@ function renderGateway() {
   addField(auth, "gateway.auth.trustedProxy.allowUsers", listInput("gateway.auth.trustedProxy.allowUsers"));
   wrapper.appendChild(auth);
 
-  const ui = card("Control UI", "如果你已经在跑 Gateway，这里的配置会直接影响官方 dashboard/control UI。");
+  const ui = card(
+    "Control UI",
+    pick("如果你已经在跑 Gateway，这里的配置会直接影响官方 dashboard/control UI。", "If Gateway is already running, these values directly affect the official dashboard/control UI."),
+  );
   addField(ui, "gateway.controlUi.enabled", checkboxInput("gateway.controlUi.enabled"));
   addField(ui, "gateway.controlUi.basePath", textInput("gateway.controlUi.basePath", { placeholder: "/control" }));
   addField(ui, "gateway.controlUi.root", textInput("gateway.controlUi.root"));
@@ -882,7 +906,10 @@ function renderGateway() {
   addField(ui, "gateway.controlUi.dangerouslyDisableDeviceAuth", checkboxInput("gateway.controlUi.dangerouslyDisableDeviceAuth"));
   wrapper.appendChild(ui);
 
-  const reload = card("Reload / Tailscale", "hot 或 hybrid 更适合做可视化改配置。");
+  const reload = card(
+    "Reload / Tailscale",
+    pick("hot 或 hybrid 更适合做可视化改配置。", "hot or hybrid usually fits a visual config workflow better."),
+  );
   addField(reload, "gateway.reload.mode", selectInput("gateway.reload.mode", "gatewayReloadMode"));
   addField(reload, "gateway.reload.debounceMs", numberInput("gateway.reload.debounceMs", { min: 0 }));
   addField(reload, "gateway.tailscale.mode", selectInput("gateway.tailscale.mode", "tailscaleMode"));
@@ -896,8 +923,8 @@ function renderMessages() {
   const wrapper = document.createElement("div");
   wrapper.appendChild(
     sectionTitle(
-      "消息与命令",
-      "这里集中控制 ack reaction、native commands、owner ID 显示方式等全局行为。",
+      pick("消息与命令", "Messages / Commands"),
+      pick("这里集中控制 ack reaction、native commands、owner ID 显示方式等全局行为。", "Centralized controls for ack reactions, native commands, owner ID display, and similar global behavior."),
     ),
   );
 
@@ -938,7 +965,10 @@ function renderAgentsDefaults() {
     ),
   );
 
-  const basic = card("基础默认值", "优先设置 primary/fallbacks、workspace、并发和压缩模式。");
+  const basic = card(
+    pick("基础默认值", "Default Basics"),
+    pick("优先设置 primary/fallbacks、workspace、并发和压缩模式。", "Set primary/fallbacks, workspace, concurrency, and compaction mode first."),
+  );
   addField(basic, "agents.defaults.model.primary", dynamicSelect("agents.defaults.model.primary", state.schema.dynamic.modelOptions));
   addField(basic, "agents.defaults.model.fallbacks", listInput("agents.defaults.model.fallbacks"));
   addField(basic, "agents.defaults.workspace", textInput("agents.defaults.workspace"));
@@ -948,7 +978,10 @@ function renderAgentsDefaults() {
   addField(basic, "agents.defaults.subagents.maxSpawnDepth", numberInput("agents.defaults.subagents.maxSpawnDepth", { min: 1, max: 5 }));
   wrapper.appendChild(basic);
 
-  const runtime = card("运行时", "这些值对应 agent runtime 的常用默认项。");
+  const runtime = card(
+    pick("运行时", "Runtime"),
+    pick("这些值对应 agent runtime 的常用默认项。", "These are common default values for the agent runtime."),
+  );
   addField(runtime, "agents.defaults.compaction.mode", selectInput("agents.defaults.compaction.mode", "compactionMode"));
   addField(runtime, "agents.defaults.timeFormat", selectInput("agents.defaults.timeFormat", "timeFormat"));
   addField(runtime, "agents.defaults.userTimezone", textInput("agents.defaults.userTimezone", { placeholder: "Asia/Shanghai" }));
@@ -960,7 +993,10 @@ function renderAgentsDefaults() {
   addField(runtime, "agents.defaults.elevatedDefault", textInput("agents.defaults.elevatedDefault", { placeholder: "off / on / ask / full" }));
   wrapper.appendChild(runtime);
 
-  const aliases = card("agents.defaults.models", "这里保留为整段 JSON，适合维护 alias / params / streaming。");
+  const aliases = card(
+    "agents.defaults.models",
+    pick("这里保留为整段 JSON，适合维护 alias / params / streaming。", "This block stays as raw JSON and is useful for alias / params / streaming settings."),
+  );
   aliases.appendChild(jsonTextareaStandalone("agents.defaults.models"));
   wrapper.appendChild(aliases);
 
@@ -1040,7 +1076,7 @@ function renderAgentsList() {
   wrapper.appendChild(
     createArrayCardList(
       "Agent",
-      "建议保持 id 稳定，避免 bindings、会话路由和审批记录失效。",
+      pick("建议保持 id 稳定，避免 bindings、会话路由和审批记录失效。", "Keep ids stable to avoid breaking bindings, session routing, and approval records."),
       agents,
       (agent, index) => renderAgentCard(agent, index),
       () => {
@@ -1060,7 +1096,10 @@ function renderAgentsList() {
 }
 
 function renderAgentCard(agent, index) {
-  const section = card(agent.id || `agent ${index + 1}`, "单个 agent 的覆盖项。");
+  const section = card(
+    agent.id || `agent ${index + 1}`,
+    pick("单个 agent 的覆盖项。", "Overrides for a single agent."),
+  );
   section.classList.add("repeater-card");
 
   addField(section, "id", textInput(["agents", "list", index, "id"]));
@@ -1078,7 +1117,7 @@ function renderAgentCard(agent, index) {
 
   const removeBtn = document.createElement("button");
   removeBtn.className = "danger";
-  removeBtn.textContent = "删除 Agent";
+  removeBtn.textContent = pick("删除 Agent", "Delete Agent");
   removeBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       removeArrayIndex(draft, "agents.list", index);
@@ -1108,7 +1147,7 @@ function renderBindings() {
   wrapper.appendChild(
     createArrayCardList(
       "Binding",
-      "用于把特定 channel / peer / guild 直接固定路由到某个 agent。",
+      pick("用于把特定 channel / peer / guild 直接固定路由到某个 agent。", "Route a specific channel / peer / guild directly to one agent."),
       bindings,
       (entry) => renderBindingCard(entry.binding, entry.index),
       () => {
@@ -1130,7 +1169,7 @@ function renderBindingCard(binding, index) {
     binding?.match?.channel === "feishu" && binding?.match?.peer?.id
       ? `${binding.agentId || `binding ${index + 1}`} | ${decorateFeishuGroupId(binding.match.peer.id)}`
       : binding.agentId || `binding ${index + 1}`;
-  const section = card(bindingTitle, "配置新式 match rule。");
+  const section = card(bindingTitle, pick("配置新式 match rule。", "Configure a modern match rule."));
   section.classList.add("repeater-card");
 
   addField(section, "agentId", dynamicSelect(["bindings", index, "agentId"], state.schema.dynamic.agentOptions));
@@ -1147,7 +1186,7 @@ function renderBindingCard(binding, index) {
   footer.className = "inline-actions";
   const removeBtn = document.createElement("button");
   removeBtn.className = "danger";
-  removeBtn.textContent = "删除 Binding";
+  removeBtn.textContent = pick("删除 Binding", "Delete Binding");
   removeBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       removeArrayIndex(draft, "bindings", index);
@@ -1171,7 +1210,10 @@ function renderFeishu() {
     ),
   );
 
-  const base = card("基础与接入", "domain 支持 feishu / lark / 自定义 https 域名。");
+  const base = card(
+    pick("基础与接入", "Basics / Connection"),
+    pick("domain 支持 feishu / lark / 自定义 https 域名。", "domain supports feishu / lark / custom https endpoints."),
+  );
   addField(base, "channels.feishu.enabled", checkboxInput("channels.feishu.enabled"));
   addField(base, "channels.feishu.defaultAccount", textInput("channels.feishu.defaultAccount"));
   addField(base, "channels.feishu.appId", textInput("channels.feishu.appId"));
@@ -1183,7 +1225,10 @@ function renderFeishu() {
   addField(base, "channels.feishu.webhookPath", textInput("channels.feishu.webhookPath", { placeholder: "/feishu/events" }));
   wrapper.appendChild(base);
 
-  const policy = card("DM / 群策略", `dmPolicy: ${enumSummary("dmPolicy")}，groupPolicy: ${enumSummary("groupPolicy")}`);
+  const policy = card(
+    pick("DM / 群策略", "DM / Group Policy"),
+    pick(`dmPolicy: ${enumSummary("dmPolicy")}，groupPolicy: ${enumSummary("groupPolicy")}`, `dmPolicy: ${enumSummary("dmPolicy")}, groupPolicy: ${enumSummary("groupPolicy")}`),
+  );
   addField(policy, "channels.feishu.dmPolicy", selectInput("channels.feishu.dmPolicy", "dmPolicy"));
   addField(policy, "channels.feishu.allowFrom", listInput("channels.feishu.allowFrom"));
   addField(policy, "channels.feishu.groupPolicy", selectInput("channels.feishu.groupPolicy", "groupPolicy"));
@@ -1195,7 +1240,10 @@ function renderFeishu() {
   addField(policy, "channels.feishu.replyInThread", selectInput("channels.feishu.replyInThread", "feishuReplyInThread"));
   wrapper.appendChild(policy);
 
-  const experience = card("表现与流式", "renderMode、streaming、reactionNotifications、chunking 等都在这里。");
+  const experience = card(
+    pick("表现与流式", "Rendering / Streaming"),
+    pick("renderMode、streaming、reactionNotifications、chunking 等都在这里。", "renderMode, streaming, reactionNotifications, chunking, and related delivery behavior live here."),
+  );
   addField(experience, "channels.feishu.renderMode", selectInput("channels.feishu.renderMode", "feishuRenderMode"));
   addField(experience, "channels.feishu.streaming", checkboxInput("channels.feishu.streaming"));
   addField(experience, "channels.feishu.textChunkLimit", numberInput("channels.feishu.textChunkLimit", { min: 1 }));
@@ -1208,7 +1256,10 @@ function renderFeishu() {
   addField(experience, "channels.feishu.resolveSenderNames", checkboxInput("channels.feishu.resolveSenderNames"));
   wrapper.appendChild(experience);
 
-  const tools = card("飞书 tools", "doc/chat/wiki/drive/scopes 默认更安全；perm 更敏感。");
+  const tools = card(
+    pick("飞书 tools", "Feishu Tools"),
+    pick("doc/chat/wiki/drive/scopes 默认更安全；perm 更敏感。", "doc/chat/wiki/drive/scopes are safer defaults; perm is more sensitive."),
+  );
   addField(tools, "channels.feishu.tools.doc", checkboxInput("channels.feishu.tools.doc"));
   addField(tools, "channels.feishu.tools.chat", checkboxInput("channels.feishu.tools.chat"));
   addField(tools, "channels.feishu.tools.wiki", checkboxInput("channels.feishu.tools.wiki"));
@@ -1217,7 +1268,10 @@ function renderFeishu() {
   addField(tools, "channels.feishu.tools.scopes", checkboxInput("channels.feishu.tools.scopes"));
   wrapper.appendChild(tools);
 
-  const dynamic = card("动态创建 Agent", "适合一人一 agent 的飞书 DM 工作流。");
+  const dynamic = card(
+    pick("动态创建 Agent", "Dynamic Agent Creation"),
+    pick("适合一人一 agent 的飞书 DM 工作流。", "Useful for one-user-one-agent Feishu DM workflows."),
+  );
   addField(dynamic, "channels.feishu.dynamicAgentCreation.enabled", checkboxInput("channels.feishu.dynamicAgentCreation.enabled"));
   addField(dynamic, "channels.feishu.dynamicAgentCreation.workspaceTemplate", textInput("channels.feishu.dynamicAgentCreation.workspaceTemplate"));
   addField(dynamic, "channels.feishu.dynamicAgentCreation.agentDirTemplate", textInput("channels.feishu.dynamicAgentCreation.agentDirTemplate"));
@@ -1230,7 +1284,11 @@ function renderFeishu() {
 }
 
 function feishuDomainControl() {
-  const block = fieldWrapper("飞书域名类型 (channels.feishu.domain)", "官方 schema 允许 feishu / lark / 自定义 https URL。", "channels.feishu.domain");
+  const block = fieldWrapper(
+    pick("飞书域名类型 (channels.feishu.domain)", "Feishu domain type (channels.feishu.domain)"),
+    pick("官方 schema 允许 feishu / lark / 自定义 https URL。", "The official schema allows feishu / lark / custom https URLs."),
+    "channels.feishu.domain",
+  );
   const current = getIn(state.config, "channels.feishu.domain", "feishu");
   const select = document.createElement("select");
   select.className = "control";
@@ -1278,7 +1336,10 @@ function feishuDomainControl() {
 }
 
 function renderFeishuGroupNames() {
-  const section = card("飞书群名映射", "把群 ID 备注成中文群名，方便你在群配置、bindings 和白名单里快速识别。");
+  const section = card(
+    pick("飞书群名映射", "Feishu Group Aliases"),
+    pick("把群 ID 备注成中文群名，方便你在群配置、bindings 和白名单里快速识别。", "Alias group IDs with readable names so you can identify them quickly across group config, bindings, and allowlists."),
+  );
   const candidateIds = [
     ...new Set([
       ...Object.keys(state.studioMeta?.feishuGroupNames || {}),
@@ -1290,12 +1351,12 @@ function renderFeishuGroupNames() {
   if (candidateIds.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty-text";
-    empty.textContent = "还没有飞书群映射。你可以先新增一条，把 oc_xxx 备注成可读群名。";
+    empty.textContent = pick("还没有飞书群映射。你可以先新增一条，把 oc_xxx 备注成可读群名。", "No Feishu group aliases yet. Add one first to map an oc_xxx id to a readable name.");
     section.appendChild(empty);
   }
 
   for (const groupId of candidateIds) {
-    const row = card(decorateFeishuGroupId(groupId), "仅配置台备注，不影响 OpenClaw 运行时 schema。");
+    const row = card(decorateFeishuGroupId(groupId), pick("仅配置台备注，不影响 OpenClaw 运行时 schema。", "Studio-only metadata. Does not affect the OpenClaw runtime schema."));
     row.classList.add("repeater-card");
 
     const idInput = document.createElement("input");
@@ -1303,12 +1364,12 @@ function renderFeishuGroupNames() {
     idInput.value = groupId;
     idInput.readOnly = true;
     idInput.dataset.metaDocPath = "studioMeta.feishuGroupNames.*";
-    addField(row, "群 ID", idInput, "只读，用来确认当前备注对应哪个飞书群。");
+    addField(row, pick("群 ID", "Group ID"), idInput, pick("只读，用来确认当前备注对应哪个飞书群。", "Read-only. Confirms which Feishu group this alias belongs to."));
 
     const nameInput = document.createElement("input");
     nameInput.className = "control";
     nameInput.value = feishuGroupName(groupId);
-    nameInput.placeholder = "例如：产品需求群 / 皇后总群";
+    nameInput.placeholder = pick("例如：产品需求群 / 皇后总群", "Example: Product Team / Main Queen Group");
     nameInput.dataset.metaDocPath = "studioMeta.feishuGroupNames.*";
     nameInput.addEventListener("change", () => {
       updateStudioMeta((draft) => {
@@ -1321,11 +1382,11 @@ function renderFeishuGroupNames() {
         }
       });
     });
-    addField(row, "群聊名称备注", nameInput, "你给自己看的中文名。之后各处会显示为“群名 (群 ID)”。");
+    addField(row, pick("群聊名称备注", "Group Alias"), nameInput, pick("你给自己看的中文名。之后各处会显示为“群名 (群 ID)”。", "Your readable alias. It will be shown as “Name (Group ID)”."));
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "danger";
-    removeBtn.textContent = "删除备注";
+    removeBtn.textContent = pick("删除备注", "Delete Alias");
     removeBtn.addEventListener("click", () => {
       updateStudioMeta((draft) => {
         draft.feishuGroupNames ||= {};
@@ -1337,7 +1398,7 @@ function renderFeishuGroupNames() {
   }
 
   section.appendChild(
-    createRecordAddBar("飞书群名备注", (groupId) => {
+    createRecordAddBar(pick("飞书群名备注", "Feishu Group Alias"), (groupId) => {
       updateStudioMeta((draft) => {
         draft.feishuGroupNames ||= {};
         draft.feishuGroupNames[groupId] ||= "";
@@ -1348,7 +1409,10 @@ function renderFeishuGroupNames() {
 }
 
 function renderFeishuGroups() {
-  const section = card("飞书 groups", "key 是群 chat_id。这里适合精细化配置单群启用、提及策略、systemPrompt 和会话粒度。");
+  const section = card(
+    "Feishu groups",
+    pick("key 是群 chat_id。这里适合精细化配置单群启用、提及策略、systemPrompt 和会话粒度。", "Keys are group chat_ids. Use this section for per-group enablement, mention policy, systemPrompt, and session granularity."),
+  );
   const groups = getIn(state.config, "channels.feishu.groups", {});
 
   for (const [groupId] of Object.entries(groups || {})) {
@@ -1356,7 +1420,7 @@ function renderFeishuGroups() {
   }
 
   section.appendChild(
-    createRecordAddBar("飞书群", (groupId) => {
+    createRecordAddBar(pick("飞书群", "Feishu Group"), (groupId) => {
       updateConfig((draft) => {
         const record = ensureRecord(draft, "channels.feishu.groups");
         record[groupId] = { enabled: true };
@@ -1368,12 +1432,12 @@ function renderFeishuGroups() {
 
 function renderFeishuGroupCard(groupId) {
   const path = ["channels", "feishu", "groups", groupId];
-  const cardEl = card(decorateFeishuGroupId(groupId), "单个飞书群的精细策略。");
+  const cardEl = card(decorateFeishuGroupId(groupId), pick("单个飞书群的精细策略。", "Fine-grained settings for a single Feishu group."));
   cardEl.classList.add("repeater-card");
   const nameInput = document.createElement("input");
   nameInput.className = "control";
   nameInput.value = feishuGroupName(groupId);
-  nameInput.placeholder = "给这个群起个中文备注名";
+  nameInput.placeholder = pick("给这个群起个中文备注名", "Give this group a readable alias");
   nameInput.dataset.metaDocPath = "studioMeta.feishuGroupNames.*";
   nameInput.addEventListener("change", () => {
     updateStudioMeta((draft) => {
@@ -1386,7 +1450,7 @@ function renderFeishuGroupCard(groupId) {
       }
     });
   });
-  addField(cardEl, "群聊名称备注", nameInput, "只保存在配置台元数据里，方便你识别群 ID。");
+  addField(cardEl, pick("群聊名称备注", "Group Alias"), nameInput, pick("只保存在配置台元数据里，方便你识别群 ID。", "Stored only in studio metadata for easier group ID recognition."));
   addField(cardEl, "enabled", checkboxInput([...path, "enabled"]));
   addField(cardEl, "requireMention", checkboxInput([...path, "requireMention"]));
   addField(cardEl, "allowFrom", listInput([...path, "allowFrom"]));
@@ -1400,7 +1464,7 @@ function renderFeishuGroupCard(groupId) {
   footer.className = "inline-actions";
   const removeBtn = document.createElement("button");
   removeBtn.className = "danger";
-  removeBtn.textContent = "删除群配置";
+  removeBtn.textContent = pick("删除群配置", "Delete Group Config");
   removeBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       const record = ensureRecord(draft, "channels.feishu.groups");
@@ -1424,7 +1488,10 @@ function renderTelegram() {
     ),
   );
 
-  const base = card("基础", "支持单账号，也支持 accounts 多账号；当前页面先覆盖最常见的顶层项。");
+  const base = card(
+    pick("基础", "Basics"),
+    pick("支持单账号，也支持 accounts 多账号；当前页面先覆盖最常见的顶层项。", "Supports a single account and accounts-based multi-account setups. This page covers the most common top-level options first."),
+  );
   addField(base, "channels.telegram.enabled", checkboxInput("channels.telegram.enabled"));
   addField(base, "channels.telegram.defaultAccount", textInput("channels.telegram.defaultAccount"));
   addField(base, "channels.telegram.botToken", passwordInput("channels.telegram.botToken"));
@@ -1433,7 +1500,10 @@ function renderTelegram() {
   addField(base, "channels.telegram.proxy", textInput("channels.telegram.proxy"));
   wrapper.appendChild(base);
 
-  const policy = card("DM / 群策略", `dmPolicy: ${enumSummary("dmPolicy")}，groupPolicy: ${enumSummary("groupPolicy")}。`);
+  const policy = card(
+    pick("DM / 群策略", "DM / Group Policy"),
+    pick(`dmPolicy: ${enumSummary("dmPolicy")}，groupPolicy: ${enumSummary("groupPolicy")}。`, `dmPolicy: ${enumSummary("dmPolicy")}, groupPolicy: ${enumSummary("groupPolicy")}.`),
+  );
   addField(policy, "channels.telegram.dmPolicy", selectInput("channels.telegram.dmPolicy", "dmPolicy"));
   addField(policy, "channels.telegram.allowFrom", listInput("channels.telegram.allowFrom"));
   addField(policy, "channels.telegram.groupPolicy", selectInput("channels.telegram.groupPolicy", "groupPolicy"));
@@ -1443,7 +1513,10 @@ function renderTelegram() {
   addField(policy, "channels.telegram.dmHistoryLimit", numberInput("channels.telegram.dmHistoryLimit", { min: 0 }));
   wrapper.appendChild(policy);
 
-  const delivery = card("消息表现 / 网络", "streaming 在当前版本会被规范化为枚举值。");
+  const delivery = card(
+    pick("消息表现 / 网络", "Delivery / Network"),
+    pick("streaming 在当前版本会被规范化为枚举值。", "streaming is normalized into enum values in the current version."),
+  );
   addField(delivery, "channels.telegram.streaming", selectInput("channels.telegram.streaming", "previewStreaming"));
   addField(delivery, "channels.telegram.textChunkLimit", numberInput("channels.telegram.textChunkLimit", { min: 1 }));
   addField(delivery, "channels.telegram.chunkMode", selectInput("channels.telegram.chunkMode", "chunkMode"));
@@ -1456,7 +1529,10 @@ function renderTelegram() {
   addField(delivery, "channels.telegram.network.dnsResultOrder", selectInput("channels.telegram.network.dnsResultOrder", "telegramDnsResultOrder"));
   wrapper.appendChild(delivery);
 
-  const webhook = card("Webhook", "如果设置 webhookUrl，官方 schema 要求同时提供 webhookSecret。");
+  const webhook = card(
+    "Webhook",
+    pick("如果设置 webhookUrl，官方 schema 要求同时提供 webhookSecret。", "If webhookUrl is set, the official schema also requires webhookSecret."),
+  );
   addField(webhook, "channels.telegram.webhookUrl", textInput("channels.telegram.webhookUrl"));
   addField(webhook, "channels.telegram.webhookSecret", passwordInput("channels.telegram.webhookSecret"));
   addField(webhook, "channels.telegram.webhookPath", textInput("channels.telegram.webhookPath"));
@@ -1470,11 +1546,14 @@ function renderTelegram() {
 }
 
 function renderTelegramGroups() {
-  const section = card("Telegram groups", "key 是 group chat id。每个群可单独配置 requireMention / allowFrom / skills / systemPrompt。");
+  const section = card(
+    "Telegram groups",
+    pick("key 是 group chat id。每个群可单独配置 requireMention / allowFrom / skills / systemPrompt。", "Keys are Telegram group chat ids. Each group can override requireMention / allowFrom / skills / systemPrompt."),
+  );
   const groups = getIn(state.config, "channels.telegram.groups", {});
   for (const [groupId] of Object.entries(groups || {})) {
     const path = ["channels", "telegram", "groups", groupId];
-    const groupCard = card(groupId, "单群配置。");
+    const groupCard = card(groupId, pick("单群配置。", "Single-group settings."));
     groupCard.classList.add("repeater-card");
     addField(groupCard, "enabled", checkboxInput([...path, "enabled"]));
     addField(groupCard, "requireMention", checkboxInput([...path, "requireMention"]));
@@ -1484,7 +1563,7 @@ function renderTelegramGroups() {
     addField(groupCard, "systemPrompt", textInput([...path, "systemPrompt"], { multiline: true, rows: 4 }));
     const removeBtn = document.createElement("button");
     removeBtn.className = "danger";
-    removeBtn.textContent = "删除群配置";
+    removeBtn.textContent = pick("删除群配置", "Delete Group Config");
     removeBtn.addEventListener("click", () => {
       updateConfig((draft) => {
         const record = ensureRecord(draft, "channels.telegram.groups");
@@ -1495,7 +1574,7 @@ function renderTelegramGroups() {
     section.appendChild(groupCard);
   }
   section.appendChild(
-    createRecordAddBar("Telegram 群", (groupId) => {
+    createRecordAddBar(pick("Telegram 群", "Telegram Group"), (groupId) => {
       updateConfig((draft) => {
         const record = ensureRecord(draft, "channels.telegram.groups");
         record[groupId] = { enabled: true };
@@ -1506,16 +1585,19 @@ function renderTelegramGroups() {
 }
 
 function renderTelegramCommands() {
-  const section = card("Telegram customCommands", "command 名会在 OpenClaw 里继续走官方命名规范校验。");
+  const section = card(
+    "Telegram customCommands",
+    pick("command 名会在 OpenClaw 里继续走官方命名规范校验。", "Command names still go through OpenClaw's naming validation."),
+  );
   const commands = getIn(state.config, "channels.telegram.customCommands", []);
   commands.forEach((command, index) => {
-    const commandCard = card(command.command || `command ${index + 1}`, "一个自定义 Telegram 命令。");
+    const commandCard = card(command.command || `command ${index + 1}`, pick("一个自定义 Telegram 命令。", "One custom Telegram command."));
     commandCard.classList.add("repeater-card");
     addField(commandCard, "command", textInput(["channels", "telegram", "customCommands", index, "command"]));
     addField(commandCard, "description", textInput(["channels", "telegram", "customCommands", index, "description"]));
     const removeBtn = document.createElement("button");
     removeBtn.className = "danger";
-    removeBtn.textContent = "删除命令";
+    removeBtn.textContent = pick("删除命令", "Delete Command");
     removeBtn.addEventListener("click", () => {
       updateConfig((draft) => {
         removeArrayIndex(draft, "channels.telegram.customCommands", index);
@@ -1526,7 +1608,7 @@ function renderTelegramCommands() {
   });
   const addBtn = document.createElement("button");
   addBtn.className = "ghost";
-  addBtn.textContent = "新增 Telegram 命令";
+  addBtn.textContent = pick("新增 Telegram 命令", "Add Telegram Command");
   addBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       const list = ensureArray(draft, "channels.telegram.customCommands");
@@ -1549,7 +1631,10 @@ function renderDiscord() {
     ),
   );
 
-  const base = card("基础", "Discord IDs 在官方 schema 中要求字符串。");
+  const base = card(
+    pick("基础", "Basics"),
+    pick("Discord IDs 在官方 schema 中要求字符串。", "Discord IDs are expected to be strings in the official schema."),
+  );
   addField(base, "channels.discord.enabled", checkboxInput("channels.discord.enabled"));
   addField(base, "channels.discord.defaultAccount", textInput("channels.discord.defaultAccount"));
   addField(base, "channels.discord.token", passwordInput("channels.discord.token"));
@@ -1559,7 +1644,10 @@ function renderDiscord() {
   addField(base, "channels.discord.defaultTo", textInput("channels.discord.defaultTo"));
   wrapper.appendChild(base);
 
-  const policy = card("DM / 群策略", `replyToMode: ${enumSummary("replyToMode")}，groupPolicy: ${enumSummary("groupPolicy")}`);
+  const policy = card(
+    pick("DM / 群策略", "DM / Group Policy"),
+    pick(`replyToMode: ${enumSummary("replyToMode")}，groupPolicy: ${enumSummary("groupPolicy")}`, `replyToMode: ${enumSummary("replyToMode")}, groupPolicy: ${enumSummary("groupPolicy")}`),
+  );
   addField(policy, "channels.discord.dmPolicy", selectInput("channels.discord.dmPolicy", "dmPolicy"));
   addField(policy, "channels.discord.allowFrom", listInput("channels.discord.allowFrom"));
   addField(policy, "channels.discord.groupPolicy", selectInput("channels.discord.groupPolicy", "groupPolicy"));
@@ -1568,7 +1656,10 @@ function renderDiscord() {
   addField(policy, "channels.discord.dmHistoryLimit", numberInput("channels.discord.dmHistoryLimit", { min: 0 }));
   wrapper.appendChild(policy);
 
-  const delivery = card("消息表现", "streaming / eventQueue / maxLinesPerMessage 都在这里。");
+  const delivery = card(
+    pick("消息表现", "Delivery"),
+    pick("streaming / eventQueue / maxLinesPerMessage 都在这里。", "streaming / eventQueue / maxLinesPerMessage live here."),
+  );
   addField(delivery, "channels.discord.streaming", selectInput("channels.discord.streaming", "previewStreaming"));
   addField(delivery, "channels.discord.textChunkLimit", numberInput("channels.discord.textChunkLimit", { min: 1 }));
   addField(delivery, "channels.discord.chunkMode", selectInput("channels.discord.chunkMode", "chunkMode"));
@@ -1580,7 +1671,10 @@ function renderDiscord() {
   addField(delivery, "channels.discord.eventQueue.maxConcurrency", numberInput("channels.discord.eventQueue.maxConcurrency", { min: 1 }));
   wrapper.appendChild(delivery);
 
-  const presence = card("Presence / 线程 / Voice", "activityType=1 时要求 activityUrl。");
+  const presence = card(
+    pick("Presence / 线程 / Voice", "Presence / Threads / Voice"),
+    pick("activityType=1 时要求 activityUrl。", "activityType=1 requires activityUrl."),
+  );
   addField(presence, "channels.discord.status", selectInput("channels.discord.status", "discordStatus"));
   addField(presence, "channels.discord.activity", textInput("channels.discord.activity"));
   addField(presence, "channels.discord.activityType", selectInput("channels.discord.activityType", "discordActivityType"));
@@ -1606,7 +1700,10 @@ function renderDiscord() {
 }
 
 function renderDiscordGuilds() {
-  const section = card("Discord guilds", "key 是 guild id。每个 guild 下还有 channels.<channelId> 二级配置。");
+  const section = card(
+    "Discord guilds",
+    pick("key 是 guild id。每个 guild 下还有 channels.<channelId> 二级配置。", "Keys are guild ids. Each guild also contains channels.<channelId> nested config."),
+  );
   const guilds = getIn(state.config, "channels.discord.guilds", {});
   for (const [guildId] of Object.entries(guilds || {})) {
     section.appendChild(renderDiscordGuildCard(guildId));
@@ -1624,7 +1721,7 @@ function renderDiscordGuilds() {
 
 function renderDiscordGuildCard(guildId) {
   const path = ["channels", "discord", "guilds", guildId];
-  const cardEl = card(guildId, "Guild 级配置。");
+  const cardEl = card(guildId, pick("Guild 级配置。", "Guild-level settings."));
   cardEl.classList.add("repeater-card");
   addField(cardEl, "slug", textInput([...path, "slug"]));
   addField(cardEl, "requireMention", checkboxInput([...path, "requireMention"]));
@@ -1642,7 +1739,7 @@ function renderDiscordGuildCard(guildId) {
   const channels = getIn(state.config, [...path, "channels"], {});
   for (const [channelId] of Object.entries(channels || {})) {
     const channelPath = [...path, "channels", channelId];
-    const item = card(channelId, "Channel 级配置。");
+    const item = card(channelId, pick("Channel 级配置。", "Channel-level settings."));
     item.classList.add("repeater-card", "nested-card");
     addField(item, "allow", checkboxInput([...channelPath, "allow"]));
     addField(item, "requireMention", checkboxInput([...channelPath, "requireMention"]));
@@ -1653,7 +1750,7 @@ function renderDiscordGuildCard(guildId) {
     addField(item, "autoThread", checkboxInput([...channelPath, "autoThread"]));
     const removeChannelBtn = document.createElement("button");
     removeChannelBtn.className = "danger";
-    removeChannelBtn.textContent = "删除 Channel";
+    removeChannelBtn.textContent = pick("删除 Channel", "Delete Channel");
     removeChannelBtn.addEventListener("click", () => {
       updateConfig((draft) => {
         const record = ensureRecord(draft, [...path, "channels"]);
@@ -1679,7 +1776,7 @@ function renderDiscordGuildCard(guildId) {
   footer.className = "inline-actions";
   const removeBtn = document.createElement("button");
   removeBtn.className = "danger";
-  removeBtn.textContent = "删除 Guild";
+  removeBtn.textContent = pick("删除 Guild", "Delete Guild");
   removeBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       const record = ensureRecord(draft, "channels.discord.guilds");
@@ -1692,16 +1789,19 @@ function renderDiscordGuildCard(guildId) {
 }
 
 function renderDiscordVoiceAutoJoin() {
-  const section = card("voice.autoJoin", "数组项由 guildId / channelId 组成。");
+  const section = card(
+    "voice.autoJoin",
+    pick("数组项由 guildId / channelId 组成。", "Entries are made of guildId / channelId."),
+  );
   const entries = getIn(state.config, "channels.discord.voice.autoJoin", []);
   entries.forEach((entry, index) => {
-    const item = card(`autoJoin ${index + 1}`, "开机自动加入的语音频道。");
+    const item = card(`autoJoin ${index + 1}`, pick("开机自动加入的语音频道。", "Voice channel to auto-join on startup."));
     item.classList.add("repeater-card");
     addField(item, "guildId", textInput(["channels", "discord", "voice", "autoJoin", index, "guildId"]));
     addField(item, "channelId", textInput(["channels", "discord", "voice", "autoJoin", index, "channelId"]));
     const removeBtn = document.createElement("button");
     removeBtn.className = "danger";
-    removeBtn.textContent = "删除 autoJoin";
+    removeBtn.textContent = pick("删除 autoJoin", "Delete autoJoin");
     removeBtn.addEventListener("click", () => {
       updateConfig((draft) => {
         removeArrayIndex(draft, "channels.discord.voice.autoJoin", index);
@@ -1712,7 +1812,7 @@ function renderDiscordVoiceAutoJoin() {
   });
   const addBtn = document.createElement("button");
   addBtn.className = "ghost";
-  addBtn.textContent = "新增 voice.autoJoin";
+  addBtn.textContent = pick("新增 voice.autoJoin", "Add voice.autoJoin");
   addBtn.addEventListener("click", () => {
     updateConfig((draft) => {
       const list = ensureArray(draft, "channels.discord.voice.autoJoin");
@@ -2043,7 +2143,7 @@ dom.forceSaveBtn.addEventListener("click", () => {
 dom.refreshPreviewBtn.addEventListener("click", () => {
   syncPreviewFromConfig();
   renderPreview();
-  setBanner("info", "右侧 JSON 已重置为左侧当前状态。");
+  setBanner("info", pick("右侧 JSON 已重置为左侧当前状态。", "The preview JSON was reset to the current form state."));
 });
 
 dom.applyPreviewBtn.addEventListener("click", applyPreviewJson);
