@@ -1,0 +1,4 @@
+run/
+data/studio-meta.json
+.DS_Store
+node_modules/

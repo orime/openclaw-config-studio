@@ -1,0 +1,14 @@
+{
+  "name": "openclaw-config-studio",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "A visual config studio for OpenClaw with live JSON, validation, backups, and Chinese-first docs.",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenClaw 配置台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p id="topbar-eyebrow" class="eyebrow">OpenClaw Config Studio</p>
+          <h1 id="topbar-title">中文可视化配置台</h1>
+          <p id="topbar-subtitle" class="subtitle">读取中...</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="lang-toggle-btn" class="ghost">EN</button>
+          <button id="reload-btn" class="ghost">重新读取</button>
+          <button id="validate-btn" class="ghost">校验</button>
+          <button id="save-btn" class="primary">保存</button>
+          <button id="force-save-btn" class="danger">强制保存</button>
+        </div>
+      </header>
+
+      <section id="banner" class="banner hidden"></section>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="sidebar-card">
+            <p id="nav-kicker" class="section-kicker">导航</p>
+            <nav id="nav"></nav>
+          </div>
+          <div class="sidebar-card">
+            <p id="docs-kicker" class="section-kicker">官方文档</p>
+            <div id="docs-links" class="docs-links"></div>
+          </div>
+        </aside>
+
+        <main class="main-panel">
+          <div id="editor"></div>
+        </main>
+
+        <aside class="preview-panel">
+          <div class="preview-header">
+            <div>
+              <p id="preview-kicker" class="section-kicker">实时 JSON</p>
+              <h2 id="preview-title">右侧结果</h2>
+            </div>
+            <div class="preview-actions">
+              <button id="refresh-preview-btn" class="ghost">重置右侧</button>
+              <button id="apply-preview-btn" class="ghost">用右侧覆盖左侧</button>
+            </div>
+          </div>
+          <textarea id="json-preview" spellcheck="false"></textarea>
+          <div class="preview-footer">
+            <span id="json-status">JSON 就绪</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

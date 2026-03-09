@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="${OPENCLAW_VISUAL_APP_DIR:-$HOME/.openclaw/tools/openclaw-config-studio}"
+SERVER_FILE="$APP_DIR/server.mjs"
+WORK_DIR="${OPENCLAW_HOME:-$HOME/.openclaw}"
+CONFIG_PATH="${OPENCLAW_STUDIO_CONFIG_PATH:-$WORK_DIR/openclaw.json}"
+RUN_DIR="$APP_DIR/run"
+PID_FILE="$RUN_DIR/server.pid"
+LOG_FILE="$RUN_DIR/server.log"
+PORT="${OPENCLAW_VISUAL_PORT:-18896}"
+HOST="${OPENCLAW_VISUAL_HOST:-127.0.0.1}"
+URL="http://${HOST}:${PORT}"
+
+mkdir -p "$RUN_DIR"
+
+usage() {
+  cat <<EOF
+Usage:
+  openclaw-visual [start|stop|restart|status|logs|open]
+  openclaw-visual [启动|停止|重启|状态|日志|打开]
+EOF
+}
+
+resolve_pid() {
+  if [[ -f "$PID_FILE" ]]; then
+    local pid
+    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      printf '%s\n' "$pid"
+      return 0
+    fi
+  fi
+
+  local pid
+  pid="$(lsof -t -nP -iTCP:${PORT} -sTCP:LISTEN 2>/dev/null | head -n 1 || true)"
+  if [[ -n "$pid" ]]; then
+    printf '%s\n' "$pid"
+    return 0
+  fi
+
+  return 1
+}
+
+healthcheck() {
+  curl -fsS "${URL}/api/health" >/dev/null 2>&1
+}
+
+start_server() {
+  if [[ ! -f "$SERVER_FILE" ]]; then
+    echo "server file not found: $SERVER_FILE" >&2
+    exit 1
+  fi
+
+  if existing_pid="$(resolve_pid 2>/dev/null)"; then
+    echo "OpenClaw Visual already running: ${URL} (pid ${existing_pid})"
+    exit 0
+  fi
+
+  (
+    cd "$WORK_DIR"
+    OPENCLAW_STUDIO_CONFIG_PATH="$CONFIG_PATH" \
+    OPENCLAW_CONFIG_STUDIO_PORT="$PORT" \
+    OPENCLAW_STUDIO_LOG_PATH="$LOG_FILE" \
+    nohup node "$SERVER_FILE" >>"$LOG_FILE" 2>&1 </dev/null &
+    echo "$!" >"$PID_FILE"
+  )
+  local pid
+  pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+
+  for _ in $(seq 1 50); do
+    if healthcheck; then
+      echo "OpenClaw Visual started: ${URL} (pid ${pid})"
+      exit 0
+    fi
+    sleep 0.2
+  done
+
+  echo "OpenClaw Visual failed to start. Log: $LOG_FILE" >&2
+  tail -n 80 "$LOG_FILE" >&2 || true
+  exit 1
+}
+
+stop_server() {
+  if ! pid="$(resolve_pid 2>/dev/null)"; then
+    rm -f "$PID_FILE"
+    echo "OpenClaw Visual is not running"
+    exit 0
+  fi
+
+  kill "$pid" 2>/dev/null || true
+  for _ in $(seq 1 30); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      rm -f "$PID_FILE"
+      echo "OpenClaw Visual stopped"
+      exit 0
+    fi
+    sleep 0.2
+  done
+
+  kill -9 "$pid" 2>/dev/null || true
+  rm -f "$PID_FILE"
+  echo "OpenClaw Visual force stopped"
+}
+
+status_server() {
+  if pid="$(resolve_pid 2>/dev/null)"; then
+    if healthcheck; then
+      echo "OpenClaw Visual running: ${URL} (pid ${pid})"
+      exit 0
+    fi
+    echo "OpenClaw Visual process exists but healthcheck failed: ${URL} (pid ${pid})"
+    exit 1
+  fi
+
+  echo "OpenClaw Visual is not running"
+  exit 1
+}
+
+show_logs() {
+  if [[ -f "$LOG_FILE" ]]; then
+    tail -n 120 "$LOG_FILE"
+    exit 0
+  fi
+  echo "No log yet: $LOG_FILE"
+}
+
+open_browser() {
+  if ! healthcheck; then
+    start_server
+  fi
+
+  if command -v open >/dev/null 2>&1; then
+    open "$URL" >/dev/null 2>&1 || true
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$URL" >/dev/null 2>&1 || true
+  fi
+  echo "$URL"
+}
+
+cmd="${1:-open}"
+
+case "$cmd" in
+  start|启动)
+    start_server
+    ;;
+  stop|停止)
+    stop_server
+    ;;
+  restart|重启)
+    stop_server || true
+    start_server
+    ;;
+  status|状态)
+    status_server
+    ;;
+  logs|日志)
+    show_logs
+    ;;
+  open|打开)
+    open_browser
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac
